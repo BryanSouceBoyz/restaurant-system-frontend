@@ -10,7 +10,13 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty false",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "verify:msw-navigation": "node scripts/verify-msw-navigation.mjs"
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
