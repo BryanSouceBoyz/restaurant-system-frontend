@@ -4,6 +4,7 @@ import type { UserRole } from '../types/auth'
 import { newPasswordSchema } from '../features/auth/password-schema'
 import { USER_ROLES, USER_STATUSES } from '../features/users/types/user-types'
 import { PASSWORD_RESET_MESSAGES } from '../services/contracts/auth'
+import { menuHandlers } from './menu-handlers'
 import type {
   CreateUserPayload,
   SortDirection,
@@ -580,4 +581,5 @@ export const handlers = [
     await persistMockData()
     return new HttpResponse(null, { status: 204 })
   }),
+  ...menuHandlers,
 ]
