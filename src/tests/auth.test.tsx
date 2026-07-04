@@ -634,6 +634,30 @@ describe('authentication flow', () => {
     expect(session.user.email).toBe('nora.reset.login@restaurant.system')
   })
 
+  it('allows Diego Brito to recover a password without a preexisting private credential', async () => {
+    expect(getMockCredentialsSnapshot().some((credential) => credential.userId === 'waiter-10')).toBe(false)
+
+    await completePasswordResetThroughApi('diego.brito@restaurant.system', 'DiegoClave123!')
+
+    const storedCredential = getMockCredentialsSnapshot().find((credential) => credential.userId === 'waiter-10')
+    const session = await loginWithEmailAndPassword({
+      email: 'diego.brito@restaurant.system',
+      password: 'DiegoClave123!',
+    })
+
+    expect(storedCredential).toMatchObject({
+      userId: 'waiter-10',
+      email: 'diego.brito@restaurant.system',
+    })
+    expect(storedCredential?.passwordHash).toBeTruthy()
+    expect(storedCredential?.salt).toBeTruthy()
+    expect(session.user).toMatchObject({
+      id: 'waiter-10',
+      email: 'diego.brito@restaurant.system',
+      role: 'waiter',
+    })
+  })
+
   it('keeps a blocked user blocked after password recovery', async () => {
     const createdUser = await createAuthUserThroughApi('nora.reset.blocked@restaurant.system', 'blocked')
 

@@ -5,6 +5,7 @@ import { newPasswordSchema } from '../features/auth/password-schema'
 import { USER_ROLES, USER_STATUSES } from '../features/users/types/user-types'
 import { PASSWORD_RESET_MESSAGES } from '../services/contracts/auth'
 import { menuHandlers } from './menu-handlers'
+import { tableHandlers } from './tables-handlers'
 import type {
   CreateUserPayload,
   SortDirection,
@@ -263,7 +264,9 @@ const recoveryMessageByReason: Record<MockPasswordRecoveryFailureReason, string>
 
 const getCredentialUserByEmail = (email: string) => {
   const credential = mockCredentials.find((entry) => entry.email === email)
-  const user = credential ? usersData.find((entry) => entry.id === credential.userId) : undefined
+  const user = credential
+    ? usersData.find((entry) => entry.id === credential.userId)
+    : usersData.find((entry) => normalizeEmail(entry.email) === email)
 
   return { credential, user }
 }
@@ -582,4 +585,5 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 })
   }),
   ...menuHandlers,
+  ...tableHandlers,
 ]

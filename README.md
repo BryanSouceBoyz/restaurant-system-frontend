@@ -18,6 +18,8 @@
 - `npm run lint`
 - `npm run test`
 - `npm run test:e2e`
+- `npm run verify:msw-navigation`
+- `npm run verify:tables`
 
 ## Arquitectura
 
@@ -71,9 +73,77 @@ Validación recomendada para cerrar la fase:
 - `npm.cmd run test`
 - `npm.cmd run build`
 - `npm.cmd run verify:msw-navigation`
+- `npm.cmd run verify:tables`
+
+## Gestión de Mesas
+
+La Fase 4 implementa el módulo operativo `/mesas` en `src/features/tables`, separado por `api`, `components`, `hooks`, `schemas`, `types`, `utils` y `TablesPage.tsx`. Permite visualizar mesas agrupadas por áreas, crear y editar mesas, administrar zonas, asignar meseros, registrar ocupación, reservas básicas, limpieza, fuera de servicio, detalle y actividad reciente.
+
+Permisos:
+
+- `admin`: acceso completo, incluida eliminación definitiva de mesas y áreas vacías.
+- `manager`: acceso operativo y estructural completo, sin eliminación definitiva.
+- `receptionist`: consulta, reserva, ocupación, cancelación de reservas y asignación de meseros.
+- `waiter`: consulta, ocupación permitida y flujo de limpieza.
+- `cook` y `cashier`: sin acceso a `/mesas`.
+
+Estados y reglas:
+
+- `available`: puede reservarse, ocuparse o marcarse fuera de servicio por roles autorizados.
+- `reserved`: conserva una reserva operativa básica, puede ocuparse o cancelarse.
+- `occupied`: requiere grupo sentado, puede pasar a limpieza si no tiene pedidos activos.
+- `cleaning`: puede finalizarse para volver a disponible.
+- `outOfService`: no puede ocuparse ni reservarse hasta reactivarse.
+
+Persistencia mock:
+
+- `src/mocks/mock-tables-repository.ts` usa IndexedDB con stores `areas`, `tables`, `tableActivity` y metadatos.
+- El seed inicial se aplica solo cuando el repositorio está vacío: 4 áreas y 18 mesas con estados, capacidades, meseros, reservas y actividad.
+- Las pruebas reinician el repositorio con `resetMockTablesData()` y validan recarga mediante `reloadMockTablesData()`.
+- Los handlers devuelven JSON controlado para errores internos y evitan falsos `Network Error`.
+
+Endpoints mock provisionales:
+
+- `GET /api/tables`
+- `GET /api/tables/:id`
+- `POST /api/tables`
+- `PUT /api/tables/:id`
+- `PATCH /api/tables/:id/status`
+- `PATCH /api/tables/:id/assign-waiter`
+- `POST /api/tables/:id/occupy`
+- `POST /api/tables/:id/reserve`
+- `POST /api/tables/:id/cancel-reservation`
+- `POST /api/tables/:id/start-cleaning`
+- `POST /api/tables/:id/finish-cleaning`
+- `DELETE /api/tables/:id`
+- `GET /api/tables/areas`
+- `POST /api/tables/areas`
+- `PUT /api/tables/areas/:id`
+- `PATCH /api/tables/areas/:id/status`
+- `PATCH /api/tables/areas/reorder`
+- `DELETE /api/tables/areas/:id`
+- `GET /api/tables/stats`
+- `GET /api/tables/:id/activity`
+
+Estos contratos son provisionales para MSW y deben validarse o reemplazarse cuando exista Swagger/OpenAPI del backend real.
+
+Validación recomendada para cerrar la fase:
+
+- `npm.cmd run typecheck`
+- `npm.cmd run lint`
+- `npm.cmd run test`
+- `npm.cmd run test`
+- `npm.cmd run build`
+- `npm.cmd run verify:msw-navigation`
+- `npm.cmd run verify:tables`
 
 ## Decisiones tecnicas
 
+- La Fase 4 agrega contratos provisionales en `src/services/contracts/tables.ts` y handlers MSW en `src/mocks/tables-handlers.ts`; el cliente reutiliza `apiClient` y TanStack Query invalida listados, detalle, actividad, áreas y estadísticas.
+- Las transiciones de mesas viven centralizadas en `src/features/tables/utils/table-utils.ts`, evitando condiciones dispersas en componentes.
+- Los meseros de Mesas se consultan desde el servicio existente de Usuarios; no se duplica el seed de usuarios y los meseros bloqueados o inactivos no aparecen como asignables.
+- Las eliminaciones exitosas de mesas y áreas devuelven `204 No Content`; el cliente no intenta parsear cuerpo en respuestas vacías.
+- `scripts/verify-tables.mjs` ejecuta Vite en puerto 5173 estricto, recorre los flujos principales de `/mesas`, valida permisos y genera capturas responsivas en `artifacts/tables`.
 - Los tokens visuales se importan desde `src/index.css` para que las variables CSS estén disponibles desde el entry global.
 - Los fondos borgona del login y sidebar usan clases CSS dedicadas en `App.css`; esto evita valores arbitrarios de Tailwind con espacios dentro de `linear-gradient(...)`.
 - El grafico de metodos de pago usa dona con leyenda interna para evitar etiquetas SVG recortadas en viewports estrechos.
@@ -90,6 +160,7 @@ Validación recomendada para cerrar la fase:
 - La corrección de comunicación de Usuarios deja MSW activo por defecto en desarrollo salvo `VITE_USE_MOCK_API=false`. La causa raíz era que React se montaba sin iniciar el worker y Axios intentaba consultar `http://localhost:5000/api/users`, por lo que el navegador fallaba contra un backend inexistente.
 - El login persiste "Recordarme" separado de la sesion: solo guarda `restaurant-system-remembered-email` y `restaurant-system-remember-login`; nunca guarda contrasenas. Los 401/403 esperados de `/api/auth/login` se manejan como respuestas de dominio para mostrar mensajes sin disparar errores tecnicos globales.
 - La recuperacion mock de contrasena usa contratos provisionales en `src/services/contracts/auth.ts` y endpoints `POST /api/auth/forgot-password`, `POST /api/auth/verify-reset-code` y `POST /api/auth/reset-password`. Los codigos y reset tokens viven solo en el repositorio privado mock, se guardan con PBKDF2/salt, expiran a los 10 minutos, admiten cinco intentos y el `devResetCode` solo se devuelve en desarrollo con MSW habilitado.
+- La recuperacion mock toma como fuente de verdad a los usuarios seed publicos, no solo a las credenciales privadas ya materializadas; si un seed como `diego.brito@restaurant.system` no tenia credencial previa, el reset crea su hash PBKDF2 privado al confirmar la nueva contrasena.
 - MSW no define handlers catch-all para rutas SPA: Vite y React Router resuelven documentos como `/login`, mientras MSW solo mockea `/api`.
 - MSW usa un ciclo de vida simple en desarrollo: un unico `setupWorker`, una promesa singleton para `worker.start` y sin `unregister`, `registration.update` ni `worker.stop` durante arranque, logout o HMR.
 - El Header ahora usa `src/routes/route-catalog.ts` para búsqueda global y permisos; la campana consume un servicio mock de notificaciones y solo persiste ids leídos como preferencia local no sensible.

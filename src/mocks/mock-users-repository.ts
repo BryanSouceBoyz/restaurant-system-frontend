@@ -562,20 +562,23 @@ export const resetMockPasswordWithToken = async ({
     return createPasswordRecoveryFailure('invalid-token')
   }
 
-  const credential = credentialsCache.find((entry) => entry.userId === matchedRecovery.userId)
+  const user = usersCache.find((entry) => entry.id === matchedRecovery.userId)
 
-  if (!credential) {
+  if (!user) {
     return createPasswordRecoveryFailure('invalid-token')
   }
 
+  const credential = credentialsCache.find((entry) => entry.userId === matchedRecovery.userId)
   const updatedCredential = await createMockCredentialRecord({
-    userId: credential.userId,
-    email: credential.email,
+    userId: matchedRecovery.userId,
+    email: credential?.email ?? user.email,
     password: newPassword,
   })
 
   await writeCurrentState({
-    credentials: credentialsCache.map((entry) => (entry.userId === credential.userId ? updatedCredential : entry)),
+    credentials: credential
+      ? credentialsCache.map((entry) => (entry.userId === credential.userId ? updatedCredential : entry))
+      : [...credentialsCache, updatedCredential],
     passwordRecoveries: passwordRecoveriesCache.map((entry) => (
       entry.userId === matchedRecovery.userId
         ? { ...matchedRecovery, resetTokenUsedAt: new Date(nowMs).toISOString() }
