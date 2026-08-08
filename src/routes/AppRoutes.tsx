@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { LoginPage } from '../features/auth/LoginPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { MenuPage } from '../features/menu/MenuPage'
+import { OrdersPage } from '../features/orders/OrdersPage'
 import { TablesPage } from '../features/tables/TablesPage'
 import { UsersPage } from '../features/users/UsersPage'
 import { AccessDeniedPage } from '../features/auth/AccessDeniedPage'
@@ -21,7 +22,7 @@ function AppRoutes() {
         <Route path="/usuarios" element={<RoleRoute allowedRoles={['admin', 'manager']}><UsersPage /></RoleRoute>} />
         <Route path="/menu" element={<RoleRoute allowedRoles={['admin', 'manager']}><MenuPage /></RoleRoute>} />
         <Route path="/mesas" element={<RoleRoute allowedRoles={['admin', 'manager', 'receptionist', 'waiter']}><TablesPage /></RoleRoute>} />
-        <Route path="/pedidos" element={<RoleRoute allowedRoles={['admin', 'waiter']}><ModulePlaceholder title="Gestión de pedidos" description="El módulo de pedidos se completará en fases posteriores." /></RoleRoute>} />
+        <Route path="/pedidos" element={<RoleRoute allowedRoles={['admin', 'waiter']}><OrdersPage /></RoleRoute>} />
         <Route path="/cocina" element={<RoleRoute allowedRoles={['admin', 'cook']}><ModulePlaceholder title="Pantalla de cocina" description="El módulo de cocina se completará en fases posteriores." /></RoleRoute>} />
         <Route path="/facturacion" element={<RoleRoute allowedRoles={['admin', 'cashier']}><ModulePlaceholder title="Facturación" description="El módulo de facturación se completará en fases posteriores." /></RoleRoute>} />
         <Route path="/reportes" element={<RoleRoute allowedRoles={['admin', 'manager']}><ModulePlaceholder title="Consultas generales" description="Las consultas generales se completarán en fases posteriores." /></RoleRoute>} />

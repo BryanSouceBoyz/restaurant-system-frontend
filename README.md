@@ -20,6 +20,7 @@
 - `npm run test:e2e`
 - `npm run verify:msw-navigation`
 - `npm run verify:tables`
+- `npm run verify:orders`
 
 ## Arquitectura
 
@@ -137,7 +138,63 @@ Validación recomendada para cerrar la fase:
 - `npm.cmd run verify:msw-navigation`
 - `npm.cmd run verify:tables`
 
+
+## Gestión de Pedidos
+
+La Fase 5 implementa el módulo operativo `/pedidos` en `src/features/orders`, separado por `api`, `components`, `hooks`, `schemas`, `types`, `utils` y `OrdersPage.tsx`. El flujo permite crear pedidos para mesas ocupadas, seleccionar un mesero activo, agregar platos disponibles, definir cantidades y notas, editar borradores, enviar comandas a cocina y avanzar el estado hasta servido o cancelado.
+
+Permisos:
+
+- `admin`: acceso completo a todos los pedidos, creación/edición, cancelación y avance de estados operativos (`sent`, `preparing`, `ready`, `served`).
+- `waiter`: acceso a sus propios pedidos, creación/edición de borradores, envío a cocina, cancelación permitida y marcado como servido cuando el pedido está listo.
+- `manager`, `receptionist`, `cook` y `cashier`: sin acceso a `/pedidos` en esta fase. El módulo de cocina se mantiene separado para una fase posterior.
+
+Estados y reglas:
+
+- `draft`: pedido editable antes de ser enviado.
+- `sent`: comanda enviada a cocina.
+- `preparing`: pedido en preparación.
+- `ready`: pedido listo para servir.
+- `served`: pedido cerrado como servido.
+- `cancelled`: pedido cerrado por cancelación.
+- Solo se crean pedidos para mesas con estado `occupied`.
+- Solo se agregan platos `active` y `available`.
+- Las referencias activas de mesas y platos se recalculan automáticamente a partir de los pedidos abiertos, bloqueando eliminaciones o limpieza cuando existen operaciones activas.
+
+Persistencia mock:
+
+- `src/mocks/mock-orders-repository.ts` usa IndexedDB con una store de pedidos y metadatos de consecutivos.
+- El seed inicial incluye cuatro pedidos de distintos estados para demostrar el tablero y las transiciones.
+- `src/mocks/orders-handlers.ts` sincroniza `activeOrderReferences` con los repositorios de Mesas y Menú, evitando estados inconsistentes entre módulos.
+- Las pruebas pueden reiniciar o recargar el repositorio con `resetMockOrdersData()` y `reloadMockOrdersData()`.
+
+Endpoints mock provisionales:
+
+- `GET /api/orders`
+- `GET /api/orders/:id`
+- `POST /api/orders`
+- `PUT /api/orders/:id`
+- `PATCH /api/orders/:id/status`
+- `GET /api/orders/stats`
+
+Estos contratos son provisionales para MSW y deben validarse o reemplazarse cuando exista Swagger/OpenAPI del backend real.
+
+Validación recomendada para cerrar la fase:
+
+- `npm.cmd run typecheck`
+- `npm.cmd run lint`
+- `npm.cmd run test`
+- `npm.cmd run build`
+- `npm.cmd run verify:msw-navigation`
+- `npm.cmd run verify:tables`
+- `npm.cmd run verify:orders`
+
 ## Decisiones tecnicas
+
+- La Fase 5 reemplaza el placeholder de `/pedidos` por un módulo real con arquitectura por funcionalidades, contratos provisionales en `src/services/contracts/orders.ts`, API tipada y TanStack Query.
+- El repositorio mock de pedidos persiste líneas, totales, estados y actividad; al abrir o cerrar pedidos sincroniza las referencias activas de mesas y platos para mantener reglas de dominio entre módulos.
+- El mesero queda limitado desde la interfaz a sus propios pedidos mediante `waiterId`, mientras el administrador mantiene una vista global. La autorización definitiva deberá validarse en backend real.
+- `scripts/verify-orders.mjs` recorre el flujo principal de creación y estados, verifica roles y genera capturas responsivas en `artifacts/orders`.
 
 - La Fase 4 agrega contratos provisionales en `src/services/contracts/tables.ts` y handlers MSW en `src/mocks/tables-handlers.ts`; el cliente reutiliza `apiClient` y TanStack Query invalida listados, detalle, actividad, áreas y estadísticas.
 - Las transiciones de mesas viven centralizadas en `src/features/tables/utils/table-utils.ts`, evitando condiciones dispersas en componentes.

@@ -111,7 +111,7 @@ export function AppLayout() {
         </button>
       </aside>
 
-      <div className="app-content flex flex-1 flex-col">
+      <div className="app-content flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-[var(--color-gray-light)] bg-[var(--color-white)] shadow-sm">
           <div className="flex min-h-16 items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 flex-1 items-center gap-4">

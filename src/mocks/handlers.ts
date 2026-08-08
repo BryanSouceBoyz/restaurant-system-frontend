@@ -5,6 +5,7 @@ import { newPasswordSchema } from '../features/auth/password-schema'
 import { USER_ROLES, USER_STATUSES } from '../features/users/types/user-types'
 import { PASSWORD_RESET_MESSAGES } from '../services/contracts/auth'
 import { menuHandlers } from './menu-handlers'
+import { orderHandlers } from './orders-handlers'
 import { tableHandlers } from './tables-handlers'
 import type {
   CreateUserPayload,
@@ -352,7 +353,7 @@ export const handlers = [
     })
     syncMockCacheFromRepository()
 
-    if (!result.ok) {
+    if (result.ok === false) {
       return HttpResponse.json(
         { message: recoveryMessageByReason[result.reason] },
         { status: recoveryStatusByReason[result.reason] },
@@ -380,7 +381,7 @@ export const handlers = [
     })
     syncMockCacheFromRepository()
 
-    if (!result.ok) {
+    if (result.ok === false) {
       return HttpResponse.json(
         { message: recoveryMessageByReason[result.reason] },
         { status: recoveryStatusByReason[result.reason] },
@@ -586,4 +587,5 @@ export const handlers = [
   }),
   ...menuHandlers,
   ...tableHandlers,
+  ...orderHandlers,
 ]

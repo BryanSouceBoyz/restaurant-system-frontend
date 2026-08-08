@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import AppRoutes from '../routes/AppRoutes'
 import {
@@ -18,11 +19,21 @@ import { loginWithEmailAndPassword } from '../services/api/auth'
 import { useAuthStore } from '../store/auth-store'
 import { rememberedEmailStorageKey, rememberLoginStorageKey, saveRememberedLogin } from '../features/auth/remember-login'
 
+const createQueryClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: 0 },
+      mutations: { retry: false },
+    },
+  })
+
 const renderLogin = () =>
   render(
-    <MemoryRouter initialEntries={['/login']}>
-      <AppRoutes />
-    </MemoryRouter>,
+    <QueryClientProvider client={createQueryClient()}>
+      <MemoryRouter initialEntries={['/login']}>
+        <AppRoutes />
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 
 const getEmailInput = () => screen.getByLabelText('Correo electrónico') as HTMLInputElement
